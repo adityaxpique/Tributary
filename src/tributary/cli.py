@@ -516,5 +516,25 @@ def demo(
         webbrowser.open(path.resolve().as_uri())
 
 
+bench_app = typer.Typer(help="Optional public benchmarks (needs network).", no_args_is_help=True)
+app.add_typer(bench_app, name="bench")
+
+
+@bench_app.command("leipzig")
+def bench_leipzig(
+    dataset: str = typer.Option("abt-buy", help="abt-buy | amazon-google | dblp-acm"),
+) -> None:
+    """Download (cached in data/benchmarks/) and run a Leipzig two-source benchmark."""
+    from tributary.evaluate.benchmarks import DATASETS, BenchmarkUnavailable, run_benchmark
+
+    if dataset not in DATASETS:
+        console.print(f"[red]unknown dataset {dataset}; choose from {', '.join(DATASETS)}[/red]")
+        raise typer.Exit(2)
+    try:
+        console.print(run_benchmark(dataset))
+    except BenchmarkUnavailable as exc:
+        console.print(f"[yellow]skipped: {exc}[/yellow]")
+
+
 if __name__ == "__main__":
     app()
