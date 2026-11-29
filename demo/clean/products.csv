@@ -1,0 +1,201 @@
+product_id,sku,name,category,unit_price,supplier_id
+P-0001,SKU-10007,Router Compact 53,Networking,137.22,S-020
+P-0002,SKU-10014,Shelf Lite 21,Furniture,570.79,S-016
+P-0003,SKU-10021,Router Pro 99,Networking,73.59,S-019
+P-0004,SKU-10028,Patch Cable Standard 59,Networking,168.86,S-012
+P-0005,SKU-10035,Keyboard Compact 31,Hardware,295.92,S-016
+P-0006,SKU-10042,Monitor Standard 26,Hardware,346.39,S-013
+P-0007,SKU-10049,Shelf Lite 31,Furniture,309.17,S-018
+P-0008,SKU-10056,Paper Ream Ultra 80,Consumables,22.81,S-014
+P-0009,SKU-10063,Label Roll Plus 29,Consumables,12.06,S-005
+P-0010,SKU-10070,Subscription Pro 72,Software,191.56,S-006
+P-0011,SKU-10077,Ink Cartridge Pro 28,Consumables,30.54,S-012
+P-0012,SKU-10084,Audit Compact 26,Services,727.63,S-017
+P-0013,SKU-10091,Audit Pro 68,Services,911.59,S-025
+P-0014,SKU-10098,Patch Cable Ultra 61,Networking,87.53,S-016
+P-0015,SKU-10105,Patch Cable Pro 34,Networking,33.61,S-007
+P-0016,SKU-10112,Chair Lite 53,Furniture,389.18,S-004
+P-0017,SKU-10119,Mouse Max 78,Hardware,94.18,S-012
+P-0018,SKU-10126,Install Visit Lite 36,Services,660.38,S-005
+P-0019,SKU-10133,Access Point Compact 87,Networking,82.59,S-004
+P-0020,SKU-10140,Webcam Eco 69,Hardware,244.24,S-010
+P-0021,SKU-10147,Monitor Lite 53,Hardware,347.18,S-016
+P-0022,SKU-10154,Switch Pro 36,Networking,179.41,S-017
+P-0023,SKU-10161,Paper Ream Pro 77,Consumables,23.89,S-021
+P-0024,SKU-10168,Headset Standard 76,Hardware,199.21,S-006
+P-0025,SKU-10175,Paper Ream Compact 91,Consumables,19.77,S-026
+P-0026,SKU-10182,Subscription Ultra 39,Software,66.58,S-016
+P-0027,SKU-10189,Toner Pro 45,Consumables,33.47,S-007
+P-0028,SKU-10196,Access Point Eco 54,Networking,180.08,S-012
+P-0029,SKU-10203,Monitor Lite 39,Hardware,240.15,S-011
+P-0030,SKU-10210,Backup Seat Pro 71,Software,207.02,S-012
+P-0031,SKU-10217,Router Lite 59,Networking,151.58,S-025
+P-0032,SKU-10224,Backup Seat Max 65,Software,183.25,S-011
+P-0033,SKU-10231,Webcam Ultra 69,Hardware,212.95,S-003
+P-0034,SKU-10238,Switch Max 26,Networking,27.05,S-019
+P-0035,SKU-10245,Chair Eco 94,Furniture,566.98,S-005
+P-0036,SKU-10252,Audit Max 12,Services,132.53,S-024
+P-0037,SKU-10259,Router Max 65,Networking,185.28,S-007
+P-0038,SKU-10266,Licence Standard 37,Software,85.01,S-008
+P-0039,SKU-10273,Training Day Standard 79,Services,488.73,S-005
+P-0040,SKU-10280,Headset Compact 68,Hardware,316.34,S-027
+P-0041,SKU-10287,Training Day Max 78,Services,253.62,S-017
+P-0042,SKU-10294,Webcam Eco 33,Hardware,294.99,S-025
+P-0043,SKU-10301,Subscription Max 70,Software,149.58,S-004
+P-0044,SKU-10308,Install Visit Compact 97,Services,576.15,S-018
+P-0045,SKU-10315,Desk Pro 41,Furniture,173.01,S-002
+P-0046,SKU-10322,Mouse Eco 81,Hardware,65.03,S-029
+P-0047,SKU-10329,Keyboard Compact 88,Hardware,439.45,S-020
+P-0048,SKU-10336,Install Visit Standard 67,Services,567.18,S-026
+P-0049,SKU-10343,Chair Standard 81,Furniture,543.37,S-007
+P-0050,SKU-10350,Chair Ultra 25,Furniture,279.17,S-011
+P-0051,SKU-10357,Headset Plus 64,Hardware,82.96,S-022
+P-0052,SKU-10364,Toner Max 92,Consumables,43.81,S-005
+P-0053,SKU-10371,Paper Ream Eco 38,Consumables,48.57,S-004
+P-0054,SKU-10378,Shelf Max 95,Furniture,511.53,S-006
+P-0055,SKU-10385,Patch Cable Ultra 53,Networking,92.01,S-012
+P-0056,SKU-10392,Toner Compact 12,Consumables,26.09,S-015
+P-0057,SKU-10399,Desk Ultra 52,Furniture,345.21,S-010
+P-0058,SKU-10406,Install Visit Lite 39,Services,975.09,S-004
+P-0059,SKU-10413,Dock Standard 15,Hardware,412.74,S-006
+P-0060,SKU-10420,Paper Ream Ultra 96,Consumables,52.54,S-009
+P-0061,SKU-10427,Chair Eco 99,Furniture,244.68,S-009
+P-0062,SKU-10434,Webcam Max 64,Hardware,408.53,S-009
+P-0063,SKU-10441,Headset Lite 43,Hardware,87.16,S-028
+P-0064,SKU-10448,Licence Standard 25,Software,116.85,S-011
+P-0065,SKU-10455,Training Day Standard 89,Services,233.72,S-017
+P-0066,SKU-10462,Switch Lite 30,Networking,65.71,S-006
+P-0067,SKU-10469,Support Plan Standard 77,Software,177.38,S-010
+P-0068,SKU-10476,Chair Standard 54,Furniture,496.34,S-009
+P-0069,SKU-10483,Laptop Pro 74,Hardware,272.22,S-007
+P-0070,SKU-10490,Training Day Plus 67,Services,213.53,S-027
+P-0071,SKU-10497,Patch Cable Eco 79,Networking,160.21,S-013
+P-0072,SKU-10504,Training Day Plus 39,Services,421.58,S-027
+P-0073,SKU-10511,Switch Ultra 54,Networking,184.51,S-027
+P-0074,SKU-10518,Licence Lite 90,Software,173.7,S-009
+P-0075,SKU-10525,Chair Pro 20,Furniture,423.24,S-013
+P-0076,SKU-10532,Audit Standard 86,Services,333.15,S-010
+P-0077,SKU-10539,Keyboard Max 30,Hardware,160.54,S-001
+P-0078,SKU-10546,Ink Cartridge Compact 80,Consumables,25.29,S-002
+P-0079,SKU-10553,Paper Ream Compact 33,Consumables,7.56,S-013
+P-0080,SKU-10560,Keyboard Standard 74,Hardware,313.78,S-008
+P-0081,SKU-10567,Install Visit Lite 43,Services,839.0,S-005
+P-0082,SKU-10574,Desk Ultra 12,Furniture,230.21,S-021
+P-0083,SKU-10581,Licence Max 94,Software,203.77,S-026
+P-0084,SKU-10588,Training Day Compact 73,Services,251.53,S-024
+P-0085,SKU-10595,Audit Max 15,Services,845.87,S-023
+P-0086,SKU-10602,Audit Ultra 99,Services,834.75,S-005
+P-0087,SKU-10609,Audit Pro 97,Services,633.97,S-029
+P-0088,SKU-10616,Switch Lite 13,Networking,29.41,S-021
+P-0089,SKU-10623,Toner Ultra 67,Consumables,38.22,S-021
+P-0090,SKU-10630,Headset Plus 72,Hardware,158.46,S-015
+P-0091,SKU-10637,Headset Lite 94,Hardware,262.29,S-024
+P-0092,SKU-10644,Patch Cable Standard 19,Networking,162.11,S-008
+P-0093,SKU-10651,Switch Plus 93,Networking,183.5,S-016
+P-0094,SKU-10658,Desk Eco 97,Furniture,223.7,S-002
+P-0095,SKU-10665,Audit Plus 19,Services,647.74,S-011
+P-0096,SKU-10672,Ink Cartridge Max 11,Consumables,34.03,S-016
+P-0097,SKU-10679,Toner Plus 96,Consumables,34.43,S-023
+P-0098,SKU-10686,Training Day Eco 69,Services,530.38,S-004
+P-0099,SKU-10693,Install Visit Standard 20,Services,943.9,S-001
+P-0100,SKU-10700,Label Roll Lite 74,Consumables,60.75,S-015
+P-0101,SKU-10707,Label Roll Plus 36,Consumables,11.6,S-003
+P-0102,SKU-10714,Support Plan Compact 26,Software,146.47,S-021
+P-0103,SKU-10721,Training Day Lite 56,Services,323.62,S-029
+P-0104,SKU-10728,Shelf Pro 30,Furniture,73.9,S-016
+P-0105,SKU-10735,Patch Cable Ultra 48,Networking,142.49,S-014
+P-0106,SKU-10742,Label Roll Compact 25,Consumables,53.71,S-001
+P-0107,SKU-10749,Ink Cartridge Ultra 25,Consumables,59.19,S-007
+P-0108,SKU-10756,Router Standard 42,Networking,83.92,S-013
+P-0109,SKU-10763,Desk Compact 64,Furniture,470.99,S-028
+P-0110,SKU-10770,Dock Lite 16,Hardware,384.53,S-010
+P-0111,SKU-10777,Switch Plus 44,Networking,94.48,S-011
+P-0112,SKU-10784,Support Plan Ultra 13,Software,187.77,S-021
+P-0113,SKU-10791,Chair Lite 16,Furniture,564.87,S-014
+P-0114,SKU-10798,Chair Standard 72,Furniture,97.86,S-030
+P-0115,SKU-10805,Install Visit Max 70,Services,485.08,S-010
+P-0116,SKU-10812,Ink Cartridge Standard 61,Consumables,43.58,S-010
+P-0117,SKU-10819,Shelf Lite 31,Furniture,411.61,S-003
+P-0118,SKU-10826,Backup Seat Plus 67,Software,206.44,S-025
+P-0119,SKU-10833,Shelf Max 80,Furniture,173.59,S-003
+P-0120,SKU-10840,Support Plan Lite 50,Software,74.35,S-009
+P-0121,SKU-10847,Install Visit Pro 62,Services,456.9,S-024
+P-0122,SKU-10854,Install Visit Ultra 44,Services,417.62,S-002
+P-0123,SKU-10861,Cabinet Compact 26,Furniture,434.61,S-017
+P-0124,SKU-10868,Switch Lite 44,Networking,170.47,S-013
+P-0125,SKU-10875,Shelf Ultra 49,Furniture,520.1,S-028
+P-0126,SKU-10882,Monitor Pro 64,Hardware,334.97,S-029
+P-0127,SKU-10889,Shelf Pro 19,Furniture,278.72,S-030
+P-0128,SKU-10896,Training Day Eco 41,Services,809.13,S-008
+P-0129,SKU-10903,Subscription Lite 99,Software,155.17,S-025
+P-0130,SKU-10910,Desk Pro 10,Furniture,485.05,S-008
+P-0131,SKU-10917,Install Visit Standard 26,Services,671.3,S-017
+P-0132,SKU-10924,Patch Cable Lite 22,Networking,34.11,S-017
+P-0133,SKU-10931,Install Visit Ultra 43,Services,316.75,S-020
+P-0134,SKU-10938,Laptop Standard 68,Hardware,164.33,S-011
+P-0135,SKU-10945,Switch Eco 77,Networking,61.24,S-008
+P-0136,SKU-10952,Keyboard Standard 17,Hardware,62.63,S-016
+P-0137,SKU-10959,Patch Cable Lite 42,Networking,60.09,S-014
+P-0138,SKU-10966,Paper Ream Eco 14,Consumables,45.77,S-023
+P-0139,SKU-10973,Cabinet Ultra 35,Furniture,75.57,S-010
+P-0140,SKU-10980,Router Plus 73,Networking,182.53,S-010
+P-0141,SKU-10987,Subscription Eco 38,Software,79.47,S-029
+P-0142,SKU-10994,Toner Eco 88,Consumables,17.8,S-008
+P-0143,SKU-11001,Shelf Pro 86,Furniture,149.29,S-013
+P-0144,SKU-11008,Monitor Pro 86,Hardware,110.2,S-002
+P-0145,SKU-11015,Router Max 60,Networking,96.69,S-023
+P-0146,SKU-11022,Toner Lite 31,Consumables,25.61,S-006
+P-0147,SKU-11029,Patch Cable Pro 49,Networking,132.13,S-013
+P-0148,SKU-11036,Ink Cartridge Eco 31,Consumables,13.49,S-003
+P-0149,SKU-11043,Toner Compact 63,Consumables,60.05,S-004
+P-0150,SKU-11050,Install Visit Ultra 55,Services,796.48,S-010
+P-0151,SKU-11057,Desk Pro 70,Furniture,175.34,S-018
+P-0152,SKU-11064,Chair Compact 56,Furniture,461.3,S-016
+P-0153,SKU-11071,Headset Ultra 41,Hardware,375.48,S-025
+P-0154,SKU-11078,Desk Ultra 14,Furniture,317.02,S-026
+P-0155,SKU-11085,Dock Plus 18,Hardware,409.83,S-011
+P-0156,SKU-11092,Ink Cartridge Compact 88,Consumables,9.9,S-024
+P-0157,SKU-11099,Access Point Standard 48,Networking,23.12,S-025
+P-0158,SKU-11106,Audit Lite 13,Services,846.9,S-004
+P-0159,SKU-11113,Shelf Ultra 42,Furniture,554.35,S-027
+P-0160,SKU-11120,Chair Eco 33,Furniture,76.6,S-030
+P-0161,SKU-11127,Access Point Max 87,Networking,61.46,S-028
+P-0162,SKU-11134,Label Roll Compact 86,Consumables,11.85,S-007
+P-0163,SKU-11141,Chair Plus 62,Furniture,106.18,S-002
+P-0164,SKU-11148,Cabinet Max 64,Furniture,538.47,S-003
+P-0165,SKU-11155,Toner Plus 22,Consumables,30.66,S-023
+P-0166,SKU-11162,Chair Plus 27,Furniture,292.09,S-020
+P-0167,SKU-11169,Switch Lite 47,Networking,70.97,S-019
+P-0168,SKU-11176,Ink Cartridge Standard 43,Consumables,18.46,S-008
+P-0169,SKU-11183,Subscription Plus 29,Software,82.71,S-030
+P-0170,SKU-11190,Install Visit Compact 18,Services,468.54,S-008
+P-0171,SKU-11197,Audit Plus 93,Services,831.43,S-021
+P-0172,SKU-11204,Desk Lite 10,Furniture,322.67,S-027
+P-0173,SKU-11211,Backup Seat Compact 15,Software,200.62,S-008
+P-0174,SKU-11218,Laptop Plus 86,Hardware,439.29,S-019
+P-0175,SKU-11225,Licence Compact 75,Software,198.49,S-015
+P-0176,SKU-11232,Training Day Pro 23,Services,680.96,S-023
+P-0177,SKU-11239,Training Day Plus 14,Services,444.46,S-005
+P-0178,SKU-11246,Monitor Standard 14,Hardware,291.37,S-021
+P-0179,SKU-11253,Licence Compact 62,Software,161.31,S-006
+P-0180,SKU-11260,Training Day Lite 36,Services,147.69,S-016
+P-0181,SKU-11267,Training Day Lite 62,Services,209.22,S-013
+P-0182,SKU-11274,Switch Lite 93,Networking,49.51,S-023
+P-0183,SKU-11281,Label Roll Standard 95,Consumables,24.42,S-002
+P-0184,SKU-11288,Ink Cartridge Ultra 63,Consumables,8.5,S-025
+P-0185,SKU-11295,Paper Ream Ultra 61,Consumables,18.7,S-001
+P-0186,SKU-11302,Chair Ultra 24,Furniture,505.15,S-013
+P-0187,SKU-11309,Training Day Eco 30,Services,234.38,S-002
+P-0188,SKU-11316,Install Visit Ultra 21,Services,624.12,S-030
+P-0189,SKU-11323,Paper Ream Max 54,Consumables,23.08,S-017
+P-0190,SKU-11330,Licence Lite 59,Software,124.12,S-026
+P-0191,SKU-11337,Support Plan Max 15,Software,220.16,S-016
+P-0192,SKU-11344,Toner Ultra 21,Consumables,57.23,S-020
+P-0193,SKU-11351,Switch Plus 89,Networking,89.24,S-028
+P-0194,SKU-11358,Backup Seat Max 82,Software,70.19,S-013
+P-0195,SKU-11365,Install Visit Ultra 55,Services,228.29,S-008
+P-0196,SKU-11372,Switch Pro 81,Networking,161.51,S-022
+P-0197,SKU-11379,Headset Compact 25,Hardware,208.38,S-015
+P-0198,SKU-11386,Audit Standard 93,Services,489.66,S-019
+P-0199,SKU-11393,Backup Seat Ultra 94,Software,99.76,S-017
+P-0200,SKU-11400,Chair Pro 10,Furniture,398.77,S-016

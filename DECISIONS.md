@@ -88,3 +88,34 @@ Architecture and design decisions, in order. Format per §11 of the brief.
 - Decision: `git branch -m main` before the first commit. No history rewritten.
 - Why (including trade-offs accepted): Matches the brief's push target.
 - Revisit if: n/a.
+
+## D-012: One `full_name` field plus a `reorder_name` transform, not first/last split
+- Milestone: M2
+- Context: Sources disagree on name layout (CRM stores `Surname, Firstname`; ERP and finance store `First Last`). The brief mentions `split_name(order="last_first")`, but a mapping maps one column to one target field.
+- Options considered: (a) canonical `first_name` + `last_name` and allow one column to fan out to two targets; (b) canonical `full_name` (`First Last`) with a `reorder_name(order="last_first")` transform; name tokens are compared order-insensitively at match time.
+- Decision: (b). `split_name` exists in the registry as an alias of `reorder_name`, for compatibility with the brief's wording.
+- Why (including trade-offs accepted): Keeps "one column → one field" (simpler mapping UI, simpler lineage). The resolver compares names with order-insensitive token similarity anyway, which also absorbs the dirtifier's swapped-first/last mess. Trade-off: no separate surname field for downstream use. It could be derived later as a computed field.
+- Revisit if: a consumer needs first/last separately.
+
+## D-013: Nickname table shared by the dirtifier and the normaliser
+- Milestone: M2
+- Context: The dirtifier injects nicknames (Bill for William) and the name normaliser folds them back to canonical names.
+- Options considered: separate tables (realistic mismatch) vs one shared table.
+- Decision: One shared table in `tributary/reference.py`.
+- Why (including trade-offs accepted): Real resolvers ship nickname tables too, so this is what production would do. But it means nickname recall on our synthetic data is optimistic, because every injected nickname is in the table. Recorded here so the metric isn't oversold, and called out in the README's "what the dirtifier doesn't simulate" section.
+- Revisit if: evaluating on real data, where unseen nicknames exist.
+
+## D-014: Foreign keys filled through relationships when a column is also an entity key
+- Milestone: M2
+- Context: In the ERP export, `cust_ref` is both the customer's key and the order's customer reference; `order_no` is both the order key and the order line's parent. One column maps to one field.
+- Options considered: multi-target mappings vs relationship propagation.
+- Decision: Map the column to the *key* (`customer.customer_id`), and during standardisation fill any relationship field (`order.customer_id → customer.customer_id`) from the referenced key mapped in the same table row.
+- Why (including trade-offs accepted): Mapping stays one-to-one and declarative; the relationship lives in `model.yaml`, where a human can see it. Trade-off: propagation only works within one table row (which is exactly the denormalised-export case).
+- Revisit if: sources need cross-table joins before mapping.
+
+## D-015: Customer appears in a source with probability, not always
+- Milestone: M2
+- Context: For realism, not every customer exists in every system.
+- Decision: CRM holds ~90% of customers; ERP holds every customer with at least one order (via its own id scheme); finance holds every customer with at least one payment. Within-source duplicates are 3.5% (medium), and ERP/finance duplicates only occur for customers with ≥2 orders/payments, so each duplicate id really appears in the data.
+- Why (including trade-offs accepted): This yields singletons, pairs and triples (plus duplicates), so clustering is tested on varied cluster sizes. Trade-off: ERP rows carry no phone or address, so ERP-only evidence is weaker (realistic).
+- Revisit if: n/a.
