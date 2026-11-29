@@ -358,5 +358,163 @@ def explain(
         print_explanation(result, console)
 
 
+# ---------------------------------------------------------------- evaluate / report / demo
+
+
+@app.command()
+def evaluate(
+    out: Path = typer.Argument(Path("out")),
+    truth: Path = typer.Option(Path("demo/sources/ground_truth.json"), help="ground_truth.json"),
+    ablations: bool = typer.Option(
+        True, help="Also run FS / LR / LLM ablations (~10s on the demo)."
+    ),
+) -> None:
+    """Score a resolve run against ground truth -> OUT/metrics.json."""
+    from tributary.evaluate.run import evaluate_run
+
+    m = evaluate_run(out, truth, ablations=ablations)
+    _print_headline(m)
+    console.print(f"[green]metrics written to {out}/metrics.json[/green]")
+
+
+def _print_headline(m: dict) -> None:
+    mp, pw, b3, bl, g = (
+        m["mapping"]["proposed"],
+        m["matching"]["pairwise"],
+        m["matching"]["bcubed"],
+        m["matching"]["blocking"],
+        m["golden"],
+    )
+    console.print(
+        f"mapping   P {mp['precision']:.3f}  R {mp['recall']:.3f}  transforms {mp['transform_accuracy']:.3f}\n"
+        f"matching  pairwise P {pw['precision']:.3f}  R {pw['recall']:.3f}  F1 {pw['f1']:.3f} | B3 F1 {b3['f1']:.3f}\n"
+        f"blocking  recall {bl['pairs_completeness']:.4f}  reduction ratio {bl['reduction_ratio']:.4f}\n"
+        f"golden    field accuracy lenient {g['overall_lenient']:.3f}  strict {g['overall_strict']:.3f}"
+    )
+    for a in m.get("ablations") or []:
+        console.print(
+            f"  ablation  {a['variant']:<48} F1 {a['f1']:.3f}  labels {a['labels']:<4} llm calls {a['llm_calls']}"
+        )
+
+
+@app.command()
+def report(
+    out: Path = typer.Argument(Path("out")),
+    open_: bool = typer.Option(False, "--open", help="Open the report in a browser."),
+) -> None:
+    """Render OUT/metrics.json into OUT/report.html (single file, inline SVG)."""
+    from tributary.report.html import render_from_dir
+
+    path = render_from_dir(out)
+    console.print(f"[green]report written to {path}[/green]")
+    if open_:
+        import webbrowser
+
+        webbrowser.open(path.resolve().as_uri())
+
+
+@app.command("demo-data")
+def demo_data(
+    seed: int = typer.Option(7),
+    customers: int = typer.Option(2000),
+    profile: str = typer.Option("medium"),
+    out: Path = typer.Option(Path("demo")),
+) -> None:
+    """Regenerate the demo: clean company + messy sources + ground truth."""
+    from tributary.synth.company import generate_company, write_company
+    from tributary.synth.dirtifier import dirtify
+
+    write_company(generate_company(seed=seed, n_customers=customers), out / "clean")
+    from tributary.synth.company import read_company
+
+    truth = dirtify(read_company(out / "clean"), out / "sources", profile=profile, seed=seed)
+    console.print(
+        f"[green]demo data written to {out}[/green] ({sum(truth.mess_log.values())} mess injections)"
+    )
+
+
+@app.command()
+def demo(
+    sources: Path = typer.Option(Path("demo/sources")),
+    model_path: Path = typer.Option(Path("demo/model.yaml"), "--model"),
+    out: Path = typer.Option(Path("out")),
+    llm: bool = typer.Option(
+        False, "--llm", help="Use Claude for suggestions + adjudication (needs ANTHROPIC_API_KEY)."
+    ),
+    max_llm_calls: int = typer.Option(200),
+    threshold: float = typer.Option(0.5, help="Auto-approve threshold for this unattended run."),
+    open_: bool = typer.Option(False, "--open"),
+) -> None:
+    """End to end, unattended: profile -> map (auto-approve) -> resolve -> evaluate -> report."""
+    from tributary.config import load_config
+    from tributary.connectors import load_sources
+    from tributary.evaluate.run import evaluate_run
+    from tributary.llm import get_client
+    from tributary.mapping.io import auto_approve, save_mapping
+    from tributary.mapping.pipeline import propose_mapping
+    from tributary.model.io import load_model
+    from tributary.pipeline import RunOptions, run_resolve
+    from tributary.profile.profiler import profile_sources, save_profiles
+    from tributary.report.html import render_from_dir
+
+    provider = "anthropic" if llm else "fake"
+    if llm:
+        from tributary.llm.anthropic_client import has_api_key
+
+        if not has_api_key():
+            console.print(
+                "[red]ANTHROPIC_API_KEY not set; run without --llm for the offline demo[/red]"
+            )
+            raise typer.Exit(1)
+    config = load_config()
+    out.mkdir(parents=True, exist_ok=True)
+    console.rule("1/5 profile")
+    tables = load_sources(sources)
+    profiles = profile_sources(tables)
+    save_profiles(profiles, out / "profiles.json")
+    console.print(f"{len(profiles.tables)} tables, {len(profiles.all_columns())} columns profiled")
+    console.rule("2/5 map")
+    model = load_model(model_path)
+    mf = propose_mapping(
+        tables, profiles, model, config, get_client(provider, max_calls=max_llm_calls)
+    )
+    mf.meta = {"sources": sources.as_posix(), "model": model_path.as_posix()}
+    n = auto_approve(mf, threshold)
+    save_mapping(mf, out / "mapping.yaml")
+    console.print(f"{n}/{len(mf.mappings)} mappings auto-approved at confidence >= {threshold}")
+    console.rule("3/5 resolve")
+    summary = run_resolve(
+        RunOptions(
+            sources=sources,
+            model_path=model_path,
+            mapping_path=out / "mapping.yaml",
+            out_dir=out,
+            config=config,
+            adjudicator=provider,
+            max_llm_calls=max_llm_calls,
+        )
+    )
+    st = summary["resolve"]["customer"]
+    console.print(
+        f"customers: {st['records']} records -> {st['clusters']} clusters; {st['llm_calls']} adjudication calls ({provider})"
+    )
+    console.rule("4/5 evaluate")
+    truth = sources / "ground_truth.json"
+    if truth.exists():
+        _print_headline(evaluate_run(out, truth, ablations=True))
+    else:
+        console.print(
+            "[yellow]no ground_truth.json next to the sources; skipping evaluation[/yellow]"
+        )
+        return
+    console.rule("5/5 report")
+    path = render_from_dir(out)
+    console.print(f"[green]report: {path}[/green]")
+    if open_:
+        import webbrowser
+
+        webbrowser.open(path.resolve().as_uri())
+
+
 if __name__ == "__main__":
     app()

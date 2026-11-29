@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tributary report</title>
+<style>
+  :root { --text:#191919; --text-2:#666; --line:#e6e6e6; --bg:#fff; --panel:#f7f7f8; --good:#008a17; --bad:#c62828; --accent:#257de0; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--text); background:var(--bg); }
+  main { max-width:1080px; margin:0 auto; padding:32px 24px 80px; }
+  h1 { font-size:28px; margin:0 0 4px; } h2 { font-size:20px; margin:40px 0 8px; padding-top:12px; border-top:1px solid var(--line); }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  .sub { color:var(--text-2); margin:0 0 20px; }
+  nav a { color:var(--accent); margin-right:14px; font-size:14px; text-decoration:none; }
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; margin:20px 0; }
+  .tile { background:var(--panel); border-radius:10px; padding:14px 16px; }
+  .tile .k { color:var(--text-2); font-size:13px; } .tile .v { font-size:26px; font-weight:600; } .tile .d { color:var(--text-2); font-size:12px; }
+  table { border-collapse:collapse; width:100%; font-size:13px; margin:8px 0 16px; }
+  th, td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--text-2); font-weight:600; background:var(--panel); position:sticky; top:0; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .ok { color:var(--good); font-weight:600; } .no { color:var(--bad); font-weight:600; }
+  code { font-size:12px; background:var(--panel); padding:1px 4px; border-radius:4px; }
+  details { background:var(--panel); border-radius:8px; padding:8px 12px; margin:6px 0; }
+  summary { cursor:pointer; font-weight:600; }
+  .legend { display:flex; gap:16px; font-size:12px; color:var(--text-2); margin:4px 0; }
+  .legend-item { display:inline-flex; align-items:center; gap:6px; } .swatch { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  .scroll { max-height:420px; overflow:auto; border:1px solid var(--line); border-radius:8px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:24px; } @media (max-width:800px) { .two { grid-template-columns:1fr; } }
+  .muted { color:var(--text-2); font-size:13px; }
+</style>
+</head>
+<body><main>
+<h1>Tributary: unified data model report</h1>
+<p class="sub">Generated {{ generated }} · sources <code>{{ m.run.sources }}</code> · model <code>{{ m.run.model }}</code> · adjudicator <code>{{ m.run.adjudicator }}</code> · resolve took {{ m.run.seconds }}s</p>
+<nav><a href="#profiles">Profiles</a><a href="#mapping">Mapping</a><a href="#matching">Matching</a><a href="#ablations">Ablations</a><a href="#golden">Golden records</a><a href="#errors">Error analysis</a><a href="#review">Review queue</a><a href="#method">Methodology</a></nav>
+
+<div class="tiles">
+  <div class="tile"><div class="k">Mapping recall</div><div class="v">{{ m.mapping.proposed.recall|pct }}</div><div class="d">precision {{ m.mapping.proposed.precision|pct }} · {{ m.mapping.proposed.columns }} columns</div></div>
+  <div class="tile"><div class="k">Transform correctness</div><div class="v">{{ m.mapping.proposed.transform_accuracy|pct }}</div><div class="d">of correctly mapped columns</div></div>
+  <div class="tile"><div class="k">Match F1 (pairwise)</div><div class="v">{{ m.matching.pairwise.f1|pct }}</div><div class="d">P {{ m.matching.pairwise.precision|pct }} · R {{ m.matching.pairwise.recall|pct }}</div></div>
+  <div class="tile"><div class="k">B-cubed F1</div><div class="v">{{ m.matching.bcubed.f1|pct }}</div><div class="d">P {{ m.matching.bcubed.precision|pct }} · R {{ m.matching.bcubed.recall|pct }}</div></div>
+  <div class="tile"><div class="k">Blocking recall</div><div class="v">{{ m.matching.blocking.pairs_completeness|pct2 }}</div><div class="d">reduction ratio {{ m.matching.blocking.reduction_ratio|pct }}</div></div>
+  <div class="tile"><div class="k">Golden field accuracy</div><div class="v">{{ m.golden.overall_lenient|pct }}</div><div class="d">strict {{ m.golden.overall_strict|pct }} · {{ m.golden.entities_evaluated }} entities</div></div>
+</div>
+
+<h2 id="profiles">1. Source profiles</h2>
+<p class="muted">Every table is profiled before mapping: inferred type, null rate, uniqueness and example values.</p>
+{% for t in m.profiles %}
+<details><summary>{{ t.table }} — {{ t.rows }} rows, {{ t.columns|length }} columns</summary>
+<table><tr><th>column</th><th>type</th><th class="num">null</th><th class="num">unique</th><th>examples</th></tr>
+{% for c in t.columns %}<tr><td><code>{{ c.column }}</code></td><td>{{ c.type }}</td><td class="num">{{ c.null_rate|pct }}</td><td class="num">{{ c.unique_rate|pct }}</td><td>{{ c.examples|join(" · ") }}</td></tr>{% endfor %}
+</table></details>
+{% endfor %}
+
+<h2 id="mapping">2. Column mapping</h2>
+<p class="muted">Confidence is a transparent weighted sum of name, type, value-overlap and LLM-suggestion signals. Status counts: {% for k, v in m.mapping.status_counts.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}. Scored as proposed: precision {{ m.mapping.proposed.precision|pct }}, recall {{ m.mapping.proposed.recall|pct }}; as used (approved only): recall {{ m.mapping.as_used.recall|pct }}.</p>
+<div class="scroll"><table>
+<tr><th>source column</th><th>target</th><th class="num">conf.</th><th>evidence</th><th>transforms</th><th>status</th><th>vs truth</th></tr>
+{% for r in m.mapping.rows %}
+<tr><td><code>{{ r.column }}</code></td><td>{{ r.predicted }}</td><td class="num">{{ "%.2f"|format(r.confidence) }}</td>
+<td class="muted">{% for mp in m.mapping.mappings if (mp.source_id ~ ':' ~ mp.table ~ ':' ~ mp.column) == r.column %}{% for k, v in mp.evidence.items() %}{{ k }} {{ "%.2f"|format(v) }}{% if not loop.last %}, {% endif %}{% endfor %}{% endfor %}</td>
+<td><code>{{ r.transforms or "—" }}</code></td><td>{{ r.status }}</td>
+<td>{% if r.correct and r.transform_correct is not false %}<span class="ok">✓</span>{% elif r.correct %}<span class="no">target ✓, transform ✗</span> <span class="muted">want {{ r.true_transforms }}</span>{% else %}<span class="no">✗</span> <span class="muted">want {{ r.true }}</span>{% endif %}</td></tr>
+{% endfor %}</table></div>
+{% if m.standardise.unmapped_columns %}<p class="muted">Columns not used in this run (unmapped or awaiting review): {{ m.standardise.unmapped_columns|join(", ") }}</p>{% endif %}
+
+<h2 id="matching">3. Entity matching (customers)</h2>
+<div class="tiles">
+  <div class="tile"><div class="k">Candidate pairs</div><div class="v">{{ m.matching.blocking.candidate_pairs|num }}</div><div class="d">of {{ m.matching.blocking.total_pairs|num }} possible</div></div>
+  <div class="tile"><div class="k">True pairs found by blocking</div><div class="v">{{ m.matching.blocking.true_pairs_in_candidates|num }}</div><div class="d">of {{ m.matching.blocking.true_pairs|num }}</div></div>
+  <div class="tile"><div class="k">Bands</div><div class="v" style="font-size:18px">{{ m.matching.bands.match }} / {{ m.matching.bands.uncertain }} / {{ m.matching.bands.non_match }}</div><div class="d">match / uncertain / non-match</div></div>
+  <div class="tile"><div class="k">Clusters</div><div class="v">{{ m.matching.clusters|num }}</div><div class="d">{{ m.matching.clusters_from_split }} produced by chain-splitting</div></div>
+</div>
+<div class="two">
+  <div><h3>Precision / recall by threshold</h3>{{ charts.pr_curve|safe }}
+  <p class="muted">Pair-level, before clustering; recall counts true pairs lost by blocking as misses. Scorer: {{ m.matching.method }}.</p></div>
+  <div><h3>Cluster sizes</h3>{{ charts.cluster_hist|safe }}<p class="muted">Most real customers appear in 2–3 records (CRM, ERP, finance) plus within-source duplicates.</p></div>
+</div>
+<details><summary>Threshold sweep table</summary><table><tr><th class="num">threshold</th><th class="num">precision</th><th class="num">recall</th><th class="num">F1</th></tr>
+{% for r in m.matching.threshold_sweep %}<tr><td class="num">{{ r.threshold }}</td><td class="num">{{ r.precision|pct }}</td><td class="num">{{ r.recall|pct }}</td><td class="num">{{ r.f1|pct }}</td></tr>{% endfor %}</table></details>
+{% if m.matching.fellegi_sunter %}<details><summary>Fellegi–Sunter parameters (λ = {{ m.matching.fellegi_sunter.lambda }}, {{ m.matching.fellegi_sunter.iterations }} EM iterations)</summary>
+<table><tr><th>field</th><th>m (P(level | match)), levels 0…n</th><th>u (P(level | non-match))</th></tr>
+{% for f, mv in m.matching.fellegi_sunter.m.items() %}<tr><td>{{ f }}</td><td><code>{{ mv }}</code></td><td><code>{{ m.matching.fellegi_sunter.u[f] }}</code></td></tr>{% endfor %}</table></details>{% endif %}
+
+{% if m.ablations %}
+<h2 id="ablations">4. Ablations: cost vs F1</h2>
+{{ charts.ablation_bars|safe }}
+<table><tr><th>variant</th><th class="num">precision</th><th class="num">recall</th><th class="num">pairwise F1</th><th class="num">B³ F1</th><th class="num">labels</th><th class="num">LLM calls</th></tr>
+{% for a in m.ablations %}<tr><td>{{ a.variant }}</td><td class="num">{{ a.precision|pct }}</td><td class="num">{{ a.recall|pct }}</td><td class="num">{{ a.f1|pct }}</td><td class="num">{{ a.bcubed_f1|pct }}</td><td class="num">{{ a.labels }}</td><td class="num">{{ a.llm_calls }}</td></tr>{% endfor %}</table>
+<p class="muted">Labels are simulated reviewer answers from the ground truth (150 most-uncertain + 150 random pairs), so the LR gain is an upper bound. "fake" LLM = the offline rule-based adjudicator; run <code>make demo-llm</code> for Claude.</p>
+{% endif %}
+
+<h2 id="golden">5. Golden records</h2>
+{{ charts.golden_bars|safe }}
+<p class="muted">Accuracy of golden fields against the clean company. Lenient compares normalised values (accents, nicknames, St./Street, Ltd/Limited); strict compares case-insensitive exact strings. Missing values that cannot be recovered (e.g. no source has a phone) count as wrong.</p>
+<h3>Example golden records with lineage</h3>
+{% for g in m.golden_examples %}
+<details><summary>{{ g.entity }} {{ g.golden_id }} — {{ g.fields.full_name }}{% if g.fields.company_name %} ({{ g.fields.company_name }}){% endif %} · {{ g.member_uids|length }} source records</summary>
+<table><tr><th>field</th><th>golden value</th><th>rule</th><th>from</th><th>raw → transforms</th><th>alternatives beaten</th></tr>
+{% for f, lin in g.field_lineage.items() %}<tr><td>{{ f }}</td><td><b>{{ g.fields[f] }}</b></td><td>{{ lin.rule }}</td><td><code>{{ lin.winning_uid }}</code><br><span class="muted">{{ lin.source_column }}</span></td>
+<td><code>{{ lin.raw_value }}</code> → {{ lin.transforms|join(" → ") }}</td><td class="muted">{% for a in lin.alternatives %}{{ a.value }} <span>({{ a.source }})</span>{% if not loop.last %}; {% endif %}{% endfor %}</td></tr>{% endfor %}
+</table><p class="muted">Source records: {{ g.member_uids|join(", ") }}</p></details>
+{% endfor %}
+
+<h2 id="errors">6. Error analysis</h2>
+<p class="muted">{{ m.matching.errors.false_merge_pairs }} falsely merged pairs and {{ m.matching.errors.missed_pairs }} missed pairs in total. Top 10 of each by score:</p>
+{% for title, rows in [("False merges (different customers in one cluster)", m.matching.errors.false_merges), ("Missed matches (same customer split across clusters)", m.matching.errors.missed_matches)] %}
+<h3>{{ title }}</h3>
+<div class="scroll"><table><tr><th class="num">score</th><th>record A</th><th>record B</th><th>field similarities</th></tr>
+{% for e in rows %}<tr><td class="num">{{ e.score|num if e.score is not none else "not a candidate" }}<br><span class="muted">{{ e.method or "" }}</span></td>
+<td>{% for k, v in e.a.items() %}{% if v %}<div><span class="muted">{{ k }}</span> {{ v }}</div>{% endif %}{% endfor %}</td>
+<td>{% for k, v in e.b.items() %}{% if v %}<div><span class="muted">{{ k }}</span> {{ v }}</div>{% endif %}{% endfor %}</td>
+<td>{% for k, v in e.features.items() %}<div>{{ k }} {{ "%.2f"|format(v) }}</div>{% endfor %}</td></tr>{% endfor %}
+</table></div>
+{% endfor %}
+
+<h2 id="review">7. Review queue</h2>
+<table><tr><th>item</th><th class="num">count</th></tr>
+<tr><td>Uncertain pairs (between bands)</td><td class="num">{{ m.review.uncertain_pairs }}</td></tr>
+<tr><td>Adjudicated by LLM ({{ m.run.adjudicator }})</td><td class="num">{{ m.review.llm_adjudicated }}</td></tr>
+<tr><td>Human pair labels (decisions.jsonl)</td><td class="num">{{ m.review.human_labels }}</td></tr>
+<tr><td>Uncertain pairs still awaiting a human (<code>trib resolve review</code>)</td><td class="num">{{ m.review.pending_human_review }}</td></tr>
+<tr><td>Mappings awaiting review / decided by a human</td><td class="num">{{ m.review.mapping_pending }} / {{ m.review.mapping_human }}</td></tr></table>
+
+<h2 id="method">8. Methodology and limitations</h2>
+<ul>
+<li><b>Known answers.</b> A seeded generator builds a clean fictional Irish/UK company; a dirtifier splits it into a CRM (SQLite), an ERP export (CSV) and a finance workbook (XLSX) and injects recorded mess: {% for k, v in m.mess_log.items() %}{{ k }} {{ v }}{% if not loop.last %}, {% endif %}{% endfor %}. Every metric here is computed against that ground truth.</li>
+<li><b>Mapping</b> precision/recall is per source column (columns whose true target is "ignore" only count when wrongly mapped). Transform correctness applies the proposed and the true chain to up to 300 raw values and requires ≥ 98% agreement.</li>
+<li><b>Matching</b>: pairwise precision/recall/F1 over all record pairs implied by the clusters; B-cubed averages per-record precision/recall; blocking recall = true pairs present among candidate pairs.</li>
+<li><b>Golden records</b>: each true customer is compared with the golden record holding most of its source records.</li>
+<li><b>Limitations</b>: synthetic mess is only as realistic as the dirtifier (no transliteration, no household/shared emails, no mergers or acquisitions, nickname table shared with the normaliser, so nickname recall is optimistic). LLM adjudication numbers in offline runs come from the rule-based Fake adjudicator. Simulated labels are perfect, unlike real reviewers. Survivorship picks fields independently, so the address line and town can come from different records.</li>
+</ul>
+</main></body></html>
