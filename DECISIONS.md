@@ -119,3 +119,26 @@ Architecture and design decisions, in order. Format per §11 of the brief.
 - Decision: CRM holds ~90% of customers; ERP holds every customer with at least one order (via its own id scheme); finance holds every customer with at least one payment. Within-source duplicates are 3.5% (medium), and ERP/finance duplicates only occur for customers with ≥2 orders/payments, so each duplicate id really appears in the data.
 - Why (including trade-offs accepted): This yields singletons, pairs and triples (plus duplicates), so clustering is tested on varied cluster sizes. Trade-off: ERP rows carry no phone or address, so ERP-only evidence is weaker (realistic).
 - Revisit if: n/a.
+
+## D-016: VAT removal is never inferred by heuristics
+- Milestone: M5
+- Context: The finance sheet stores gross (VAT-inclusive) amounts in cents; the canonical `payment.amount` is net. A transform that silently changes money is dangerous.
+- Options considered: (a) infer `remove_vat` whenever the header mentions VAT; (b) only add it when the LLM suggestion (or a human) flags it.
+- Decision: (b). The profiler records a `vat_hint` note, the heuristic chain is `cents_to_units` only, and `remove_vat(rate=0.23)` is added only from the suggestion step. The offline Fake suggester flags VAT from the header wording and says so in the mapping justification, so the decision is visible and reviewable.
+- Why (including trade-offs accepted): Changing amounts is a business decision (which VAT rate? are some rows zero-rated?). Without suggestions (`--llm none`), transform accuracy drops by exactly that one column, which is the honest number.
+- Revisit if: sources carry an explicit VAT-rate column (then a per-row transform would be needed).
+
+## D-017: Table "home entity" coherence in mapping
+- Milestone: M5
+- Context: Identical headers mean different things in different tables (`Account No` is the customer key in "Customer Accounts" but a foreign key in "Payments"). Per-column scoring can't tell them apart.
+- Options considered: (a) per-column argmax; (b) a global assignment (ILP / Hungarian) per table; (c) a home entity per table (from the table name) plus a support rule: a column may land in a non-home entity only if at least two non-id columns of the table support that entity; plus "a FK whose referenced entity is well supported maps to that entity's key".
+- Decision: (c), with one field per table (columns claim fields in confidence order).
+- Why (including trade-offs accepted): Explainable in one sentence and fixes all the hard cases in the demo (payment FKs, contacts vs customers, denormalised ERP rows). Trade-off: relies on table names being meaningful; when no entity matches the table name, the entity with the most support becomes home.
+- Revisit if: sources have opaque table names (e.g. `T0042`).
+
+## D-018: Fake LLM suggestions are on by default for mapping
+- Milestone: M5
+- Context: The brief requires everything to work offline, and LLM suggestions are an optional signal.
+- Decision: `trib map --llm fake` is the default. The Fake suggester trusts strong name matches and flags VAT from headers; its vote is shown as the `llm` evidence component, so a reviewer can see it. `--llm none` gives pure heuristics.
+- Why (including trade-offs accepted): Exercises the suggestion code path in every offline run and test. Trade-off: the Fake vote partly echoes the heuristics, so it inflates confidence somewhat; the per-signal evidence breakdown keeps that transparent.
+- Revisit if: users misread Fake confidence as independent evidence.

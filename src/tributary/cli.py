@@ -152,5 +152,106 @@ def profile(
     console.print(f"[green]profiles written to {out}[/green]")
 
 
+# ---------------------------------------------------------------- map
+
+map_app = typer.Typer(
+    help="Map source columns onto the canonical model.", invoke_without_command=True
+)
+app.add_typer(map_app, name="map")
+
+
+@map_app.callback()
+def map_cmd(
+    ctx: typer.Context,
+    sources: Path = typer.Option(Path("demo/sources"), help="Directory of source files."),
+    model_path: Path = typer.Option(Path("demo/model.yaml"), "--model", help="model.yaml"),
+    out: Path = typer.Option(Path("mapping.yaml"), "-o", "--out"),
+    llm: str = typer.Option("fake", help="Suggestion source: fake | anthropic | none"),
+    auto_approve: bool = typer.Option(False, "--auto-approve", help="Approve confident proposals."),
+    threshold: float | None = typer.Option(
+        None, help="Auto-approve threshold (default from config: 0.9)."
+    ),
+    config_path: Path | None = typer.Option(None, "--config"),
+) -> None:
+    """Propose column → field mappings (with confidence + evidence) and write mapping.yaml."""
+    if ctx.invoked_subcommand is not None:
+        return
+    from tributary.config import load_config
+    from tributary.connectors import load_sources
+    from tributary.llm import get_client
+    from tributary.mapping.io import auto_approve as do_auto_approve
+    from tributary.mapping.io import load_mapping, merge_decisions, save_mapping
+    from tributary.mapping.pipeline import propose_mapping
+    from tributary.model.io import load_model
+    from tributary.profile.profiler import profile_sources
+
+    config = load_config(config_path)
+    tables = load_sources(sources)
+    profiles = profile_sources(tables)
+    model = load_model(model_path)
+    client = None if llm == "none" else get_client(llm)
+    mf = propose_mapping(tables, profiles, model, config, client)
+    mf.meta = {"sources": sources.as_posix(), "model": model_path.as_posix()}
+    mf = merge_decisions(mf, load_mapping(out) if out.exists() else None)
+    approved = 0
+    if auto_approve:
+        approved = do_auto_approve(
+            mf, threshold if threshold is not None else config.mapping.auto_approve_threshold
+        )
+    save_mapping(mf, out)
+    _print_mapping_summary(mf)
+    pending = sum(m.status == "proposed" for m in mf.mappings)
+    console.print(
+        f"[green]{len(mf.mappings)} mappings written to {out}[/green] "
+        f"(auto-approved {approved}, pending review {pending}; run `trib map review {out}`)"
+    )
+
+
+def _print_mapping_summary(mf) -> None:
+    from rich.table import Table as RichTable
+
+    rt = RichTable(title="mapping proposals", title_justify="left")
+    for col in ("column", "target", "conf", "status", "transforms"):
+        rt.add_column(col, overflow="fold")
+    for m in mf.mappings:
+        rt.add_row(
+            m.key,
+            m.target,
+            f"{m.confidence:.2f}",
+            m.status,
+            " | ".join(str(t) for t in m.transforms),
+        )
+    console.print(rt)
+
+
+@map_app.command("review")
+def map_review(
+    mapping_path: Path = typer.Argument(Path("mapping.yaml")),
+    all_: bool = typer.Option(False, "--all", help="Also revisit already-decided mappings."),
+) -> None:
+    """Interactively approve / change / ignore proposed mappings."""
+    from tributary.config import load_config
+    from tributary.connectors import load_sources
+    from tributary.mapping.io import load_mapping, save_mapping
+    from tributary.mapping.review import review_mappings
+    from tributary.model.io import load_model
+    from tributary.profile.profiler import profile_sources
+
+    mf = load_mapping(mapping_path)
+    tables = load_sources(Path(mf.meta.get("sources", "demo/sources")))
+    model = load_model(Path(mf.meta.get("model", "demo/model.yaml")))
+    stats = review_mappings(
+        mf,
+        tables,
+        profile_sources(tables),
+        model,
+        console,
+        include_decided=all_,
+        region=load_config().default_region,
+    )
+    save_mapping(mf, mapping_path)
+    console.print(f"[green]saved {mapping_path}[/green] {stats}")
+
+
 if __name__ == "__main__":
     app()

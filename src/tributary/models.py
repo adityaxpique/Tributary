@@ -196,6 +196,7 @@ class ColumnMapping(BaseModel):
 
 
 class MappingFile(BaseModel):
+    meta: dict[str, str] = Field(default_factory=dict)  # sources dir, model path
     mappings: list[ColumnMapping] = Field(default_factory=list)
 
     def get(self, key: str) -> ColumnMapping | None:

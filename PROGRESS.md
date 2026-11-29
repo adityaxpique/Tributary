@@ -6,6 +6,7 @@
 - [x] M2 Synthetic company + dirtifier + ground truth; default demo committed in demo/
 - [x] M3 Profiler (emails, IE/UK/intl phones, Eircodes, UK postcodes, date formats incl. ambiguous dd/mm, currency, cents, ids, VAT hints)
 - [x] M4 Canonical model template (`trib init`), Fake/LLM proposer (`trib model propose`), demo `model.yaml`; offline proposal pair-F1 0.84 vs truth
+- [x] M5 Transform registry (safe language), mapping candidates (name/type/overlap/LLM + coherence), Fake/LLM suggestions, review TUI, mapping eval. Demo: mapping P/R 1.00, transform accuracy 1.00 (0.98 with `--llm none`)
 
 ## Blocked
 (none)
