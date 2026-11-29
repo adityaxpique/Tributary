@@ -210,6 +210,7 @@ class FieldProvenance(BaseModel):
     source_column: str
     raw_value: str | None
     transforms: list[str] = Field(default_factory=list)
+    error: str | None = None
 
 
 class StagedRecord(BaseModel):
