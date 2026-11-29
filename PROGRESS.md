@@ -8,6 +8,7 @@
 - [x] M4 Canonical model template (`trib init`), Fake/LLM proposer (`trib model propose`), demo `model.yaml`; offline proposal pair-F1 0.84 vs truth
 - [x] M5 Transform registry (safe language), mapping candidates (name/type/overlap/LLM + coherence), Fake/LLM suggestions, review TUI, mapping eval. Demo: mapping P/R 1.00, transform accuracy 1.00 (0.98 with `--llm none`)
 - [x] M6 Standardise with per-field provenance (raw value, source column, transform chain, errors), relationship propagation, unmapped/ignored columns reported
+- [x] M7 Normalisers, blocking (recall 0.9998, RR 0.9957), comparators, Fellegi–Sunter EM, clustering with chain-splitting. FS-only demo: pairwise F1 0.96, B³ F1 0.98
 
 ## Blocked
 (none)

@@ -142,3 +142,25 @@ Architecture and design decisions, in order. Format per §11 of the brief.
 - Decision: `trib map --llm fake` is the default. The Fake suggester trusts strong name matches and flags VAT from headers; its vote is shown as the `llm` evidence component, so a reviewer can see it. `--llm none` gives pure heuristics.
 - Why (including trade-offs accepted): Exercises the suggestion code path in every offline run and test. Trade-off: the Fake vote partly echoes the heuristics, so it inflates confidence somewhat; the per-signal evidence breakdown keeps that transparent.
 - Revisit if: users misread Fake confidence as independent evidence.
+
+## D-019: EM re-estimates u on candidate pairs (u from random pairs is only the starting point)
+- Milestone: M7
+- Context: The first implementation fixed u from 30k random record pairs (as Splink does) and ran EM only for m and lambda. On the demo, EM converged to a degenerate solution: lambda = 0.70, with the "match" class describing pairs that disagree on everything (pairwise F1 ≈ 0). Blocked non-matches agree on names far more often than random pairs do, so a u learned on random pairs makes every blocked pair look like a match.
+- Options considered: (a) keep u fixed and blocking-aware (estimate u on random pairs *within blocks*); (b) full EM over m, u and lambda on the candidate pairs, initialised from the random-pair u and an m that strongly favours high agreement levels; (c) drop blocking-dependent pairs from EM.
+- Decision: (b), the textbook Winkler approach.
+- Why (including trade-offs accepted): Converges in ~25 iterations to lambda ≈ 0.083 (true share of matches among candidates: 4,276 / 49,189 = 0.087) and pairwise F1 0.96 with zero labels. Trade-off: full EM can still pick the wrong mode on a different dataset. The initialisation guards against that, and the test suite checks that EM separates known matches from non-matches and never decreases the log-likelihood.
+- Revisit if: lambda looks implausible on a new dataset (the report prints it).
+
+## D-020: Blocking rules and block-size cap
+- Milestone: M7
+- Context: 4,770 customer records means 11.4M possible pairs.
+- Decision: The union of phonetic name keys (Soundex(token) + first letter of another token, order-insensitive), name-token pairs, org-name tokens/phonetic, exact email, email domain + 3-char local prefix, phone last-7, postcode, house number + street token, and a sorted neighbourhood (window 4) over sorted name tokens. Blocks over 300 records are skipped and reported.
+- Why (including trade-offs accepted): Medium demo: pairs completeness 0.9998 (4,276 of 4,277 true pairs) with reduction ratio 0.9957 (49k candidate pairs). Multiple independent keys mean a typo in one field doesn't lose the pair. Trade-off: ~9% pair quality, so the scorer must reject many pairs (cheap).
+- Revisit if: datasets grow past ~1M records (needs a canopy/LSH approach and block-size tuning).
+
+## D-021: Bands and thresholds
+- Milestone: M7
+- Context: Scores are FS posterior probabilities.
+- Decision: Defaults: match ≥ 0.9, non-match ≤ 0.2, uncertain in between. Without adjudication, uncertain pairs are decided at 0.5. With adjudication, the LLM/Fake decision replaces the score for uncertain pairs, most uncertain first, capped by `max_llm_calls`. Configurable in tributary.yaml.
+- Why (including trade-offs accepted): Posterior probabilities are interpretable, so fixed defaults are reasonable. Calibrating thresholds to a target precision needs labels; the report's threshold sweep shows the trade-off.
+- Revisit if: the threshold sweep shows a much better operating point.
