@@ -186,3 +186,10 @@ Architecture and design decisions, in order. Format per §11 of the brief.
 - Decision: 150 most-uncertain FS pairs (what active learning would show first) + 150 random candidate pairs, answered from the ground truth. As in the real review flow, they also become must/cannot-link constraints.
 - Why (including trade-offs accepted): Mirrors how a human session would go. Trade-off: perfect answers (real reviewers make mistakes), so the LR gain is an upper bound. Stated in the report.
 - Revisit if: we collect real review sessions.
+
+## D-025: Default survivorship per field type, and FK translation through xref
+- Milestone: M9
+- Context: Each golden field needs a default rule, and foreign keys in orders/payments hold *source-local* customer ids.
+- Decision: Contact details (email, phone, address, postcode, plus town/county) default to `most_recent`, because customers move and the newest timestamp is the best evidence of the current value; with no timestamps it falls back to `most_frequent` and says so in the lineage. Names, org names, amounts and strings default to `most_frequent` (normalised grouping; the representative prefers the most common spelling, then accents, then length, so "Seán" beats "Sean" and "Limited" beats "Ltd"). Ids use `source_priority`. Overrides go in `tributary.yaml` (`resolve.survivorship`) or on the field in model.yaml. Golden records for referenced entities are built first, so `order.customer_id` / `payment.customer_id` are rewritten to golden customer ids via `(source_id, source key) -> golden id`, and the lineage records the translation.
+- Why (including trade-offs accepted): Rules a business user can argue with; every choice is visible in `trib explain`. Trade-off: fields are chosen independently, so the golden address line and town can come from different records (an "address group" rule is on the roadmap).
+- Revisit if: golden-field accuracy for town/county lags address_line1.

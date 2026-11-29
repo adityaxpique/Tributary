@@ -253,5 +253,110 @@ def map_review(
     console.print(f"[green]saved {mapping_path}[/green] {stats}")
 
 
+# ---------------------------------------------------------------- resolve / explain
+
+resolve_app = typer.Typer(
+    help="Resolve entities and build golden records.", invoke_without_command=True
+)
+app.add_typer(resolve_app, name="resolve")
+
+
+@resolve_app.callback()
+def resolve_cmd(
+    ctx: typer.Context,
+    sources: Path = typer.Option(Path("demo/sources")),
+    model_path: Path = typer.Option(Path("demo/model.yaml"), "--model"),
+    mapping_path: Path = typer.Option(Path("mapping.yaml"), "--mapping"),
+    out: Path = typer.Option(Path("out"), "-o", "--out"),
+    llm: str = typer.Option("none", help="Adjudicate the uncertain band: none | fake | anthropic"),
+    max_llm_calls: int | None = typer.Option(None, help="Cap on adjudication calls (default 200)."),
+    method: str | None = typer.Option(
+        None, help="fellegi_sunter | lr | auto (lr when >= 50 labels)"
+    ),
+    config_path: Path | None = typer.Option(None, "--config"),
+) -> None:
+    """Standardise, match, cluster and build golden records with lineage into OUT/."""
+    if ctx.invoked_subcommand is not None:
+        return
+    from tributary.config import load_config
+    from tributary.pipeline import RunOptions, run_resolve
+
+    summary = run_resolve(
+        RunOptions(
+            sources=sources,
+            model_path=model_path,
+            mapping_path=mapping_path,
+            out_dir=out,
+            config=load_config(config_path),
+            adjudicator=llm,
+            max_llm_calls=max_llm_calls,
+            method=method,
+        )
+    )
+    rep = summary["standardise"]
+    if rep["unmapped_columns"]:
+        console.print(
+            f"[yellow]unmapped / unreviewed columns (not used): {', '.join(rep['unmapped_columns'])}[/yellow]"
+        )
+    if rep["transform_errors"]:
+        console.print(f"[yellow]transform errors: {rep['transform_errors']}[/yellow]")
+    for ent, st in summary["resolve"].items():
+        line = f"  {ent:<11} records={st['records']:<6} clusters={st['clusters']:<6} method={st['method']}"
+        if "bands" in st:
+            b = st["bands"]
+            line += (
+                f" pairs={st['candidate_pairs']} match/uncertain/non={b['match']}/{b['uncertain']}/{b['non_match']}"
+                f" llm={st['llm_calls']} human={st['human_decisions']}"
+            )
+        console.print(line)
+    console.print(
+        f"[green]unified model written to {out}/unified.sqlite[/green] ({summary['seconds']}s)"
+    )
+
+
+@resolve_app.command("review")
+def resolve_review(
+    out: Path = typer.Argument(Path("out")),
+    entity: str = typer.Option("customer"),
+    limit: int | None = typer.Option(None, help="Stop after N pairs."),
+) -> None:
+    """Label uncertain pairs (most uncertain first); answers persist in OUT/decisions.jsonl."""
+    from tributary.output import read_pairs
+    from tributary.resolve.constraints import load_constraints
+    from tributary.resolve.review import review_pairs
+    from tributary.standardise import read_staged
+
+    pairs = read_pairs(out / f"pairs_{entity}.csv")
+    records = {r.record_uid: r for r in read_staged(out / "staged.jsonl").get(entity, [])}
+    decisions = out / "decisions.jsonl"
+    stats = review_pairs(
+        pairs, records, decisions, load_constraints(decisions), console, limit=limit
+    )
+    console.print(
+        f"[green]{stats}[/green] - re-run `trib resolve` to apply (labels also train the LR)."
+    )
+
+
+@app.command()
+def explain(
+    entity: str = typer.Argument(..., help="Entity name, e.g. customer"),
+    golden_id: str = typer.Argument(..., help="Golden id, e.g. G-000123"),
+    field: str | None = typer.Argument(None, help="One field (default: all)"),
+    out: Path = typer.Option(Path("out"), "--out"),
+    as_json: bool = typer.Option(False, "--json"),
+) -> None:
+    """Explain a golden record field: value <- rule <- source record <- raw value <- transforms."""
+    import json
+
+    from tributary.lineage import explain as do_explain
+    from tributary.lineage import print_explanation
+
+    result = do_explain(out, entity, golden_id, field)
+    if as_json:
+        console.print_json(json.dumps(result, default=str))
+    else:
+        print_explanation(result, console)
+
+
 if __name__ == "__main__":
     app()
