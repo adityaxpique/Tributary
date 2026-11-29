@@ -79,5 +79,25 @@ def synth_from_olist(
     console.print(f"[green]sources written to {out}[/green]")
 
 
+# ---------------------------------------------------------------- profile
+
+
+@app.command()
+def profile(
+    sources: Path = typer.Argument(Path("demo/sources"), help="Directory of source files."),
+    out: Path = typer.Option(Path("profiles.json"), "-o", "--out"),
+    quiet: bool = typer.Option(False, "--quiet", "-q"),
+) -> None:
+    """Profile every source table (types, nulls, uniqueness, patterns)."""
+    from tributary.connectors import load_sources
+    from tributary.profile.profiler import print_profiles, profile_sources, save_profiles
+
+    profiles = profile_sources(load_sources(sources))
+    save_profiles(profiles, out)
+    if not quiet:
+        print_profiles(profiles, console)
+    console.print(f"[green]profiles written to {out}[/green]")
+
+
 if __name__ == "__main__":
     app()
