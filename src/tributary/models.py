@@ -123,6 +123,11 @@ class EntityDef(BaseModel):
     def field(self, name: str) -> FieldDef | None:
         return next((f for f in self.fields if f.name == name), None)
 
+    @property
+    def key_fields(self) -> list[str]:
+        """Composite keys are written `a+b` in model.yaml."""
+        return self.key.split("+")
+
 
 class Relationship(BaseModel):
     from_field: str  # "order.customer_id"

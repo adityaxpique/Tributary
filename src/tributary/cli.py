@@ -79,6 +79,59 @@ def synth_from_olist(
     console.print(f"[green]sources written to {out}[/green]")
 
 
+# ---------------------------------------------------------------- init / model
+
+model_app = typer.Typer(help="Canonical model commands.", no_args_is_help=True)
+app.add_typer(model_app, name="model")
+
+
+@app.command()
+def init(
+    directory: Path = typer.Argument(Path("."), help="Where to write the templates."),
+    force: bool = typer.Option(False, help="Overwrite existing files."),
+) -> None:
+    """Scaffold a model.yaml template and a tributary.yaml config."""
+    from tributary.model.io import CONFIG_TEMPLATE, MODEL_TEMPLATE
+
+    directory.mkdir(parents=True, exist_ok=True)
+    for name, text in (("model.yaml", MODEL_TEMPLATE), ("tributary.yaml", CONFIG_TEMPLATE)):
+        path = directory / name
+        if path.exists() and not force:
+            console.print(f"[yellow]{path} exists; skipping (use --force)[/yellow]")
+            continue
+        path.write_text(text, encoding="utf-8")
+        console.print(f"[green]wrote {path}[/green]")
+
+
+@model_app.command("propose")
+def model_propose(
+    profiles_path: Path = typer.Argument(Path("profiles.json")),
+    out: Path = typer.Option(Path("model.proposed.yaml"), "-o", "--out"),
+    llm: str = typer.Option("fake", help="fake | anthropic"),
+    truth: Path | None = typer.Option(None, help="ground_truth.json to score the proposal."),
+) -> None:
+    """Propose a canonical model from profiles (LLM or rule-based Fake). Edit before use!"""
+    from tributary.llm import get_client
+    from tributary.model.io import save_model
+    from tributary.model.propose import proposal_quality, propose_model
+    from tributary.profile.profiler import load_profiles
+
+    model = propose_model(load_profiles(profiles_path), get_client(llm))
+    header = f"# PROPOSED by `trib model propose` ({llm}). Review and edit before committing.\n"
+    save_model(model, out, header=header)
+    for e in model.entities:
+        console.print(
+            f"[bold]{e.name}[/bold] key={e.key} fields={len(e.fields)} match={e.match_fields}"
+        )
+        console.print(f"   {e.justification}")
+    if truth:
+        from tributary.synth.dirtifier import load_truth
+
+        q = proposal_quality(model, load_truth(truth).column_truth)
+        console.print(f"proposal quality vs ground truth: {q}")
+    console.print(f"[green]proposal written to {out}[/green]")
+
+
 # ---------------------------------------------------------------- profile
 
 

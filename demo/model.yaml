@@ -1,0 +1,64 @@
+# Canonical model for the demo company. Hand-written (and human-reviewed).
+# `trib model propose` can draft one of these from profiles.json.
+source_priority: [finance, crm, erp_orders]   # used by the source_priority survivorship rule
+entities:
+  - name: customer
+    description: A person or business that buys from us.
+    key: customer_id
+    timestamp_field: updated_at
+    match_fields: [full_name, company_name, email, phone, address_line1, town, postcode]
+    fields:
+      - {name: customer_id, type: id, required: true, description: Source-system customer identifier}
+      - {name: full_name, type: name, description: "Person name, 'First Last' (contact person for businesses)"}
+      - {name: company_name, type: org_name, description: Registered business name (blank for individuals)}
+      - {name: email, type: email}
+      - {name: phone, type: phone, description: E.164 phone number}
+      - {name: address_line1, type: address}
+      - {name: town, type: string}
+      - {name: county, type: string}
+      - {name: postcode, type: postcode, description: Eircode or UK postcode}
+      - {name: updated_at, type: datetime, description: When the source last changed this record}
+  - name: contact
+    description: A named person at a business customer.
+    key: contact_id
+    fields:
+      - {name: contact_id, type: id, required: true}
+      - {name: customer_id, type: id}
+      - {name: name, type: name}
+      - {name: role, type: string}
+      - {name: phone, type: phone}
+  - name: order
+    description: A sales order.
+    key: order_id
+    fields:
+      - {name: order_id, type: id, required: true}
+      - {name: customer_id, type: id}
+      - {name: order_date, type: date}
+      - {name: status, type: string}
+  - name: order_item
+    description: One line of a sales order.
+    key: order_id+line_no
+    fields:
+      - {name: order_id, type: id, required: true}
+      - {name: line_no, type: int, required: true}
+      - {name: sku, type: id}
+      - {name: product_name, type: string}
+      - {name: quantity, type: int}
+      - {name: unit_price, type: money}
+      - {name: line_total, type: money}
+  - name: payment
+    description: A payment received against an order (amounts net of VAT).
+    key: payment_id
+    fields:
+      - {name: payment_id, type: id, required: true}
+      - {name: customer_id, type: id}
+      - {name: order_id, type: id}
+      - {name: payment_date, type: date}
+      - {name: amount, type: money, description: Net amount (ex VAT) in major units}
+      - {name: method, type: string}
+relationships:
+  - {from_field: contact.customer_id, to_field: customer.customer_id}
+  - {from_field: order.customer_id, to_field: customer.customer_id}
+  - {from_field: order_item.order_id, to_field: order.order_id}
+  - {from_field: payment.customer_id, to_field: customer.customer_id}
+  - {from_field: payment.order_id, to_field: order.order_id}
