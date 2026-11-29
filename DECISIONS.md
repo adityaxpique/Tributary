@@ -164,3 +164,25 @@ Architecture and design decisions, in order. Format per §11 of the brief.
 - Decision: Defaults: match ≥ 0.9, non-match ≤ 0.2, uncertain in between. Without adjudication, uncertain pairs are decided at 0.5. With adjudication, the LLM/Fake decision replaces the score for uncertain pairs, most uncertain first, capped by `max_llm_calls`. Configurable in tributary.yaml.
 - Why (including trade-offs accepted): Posterior probabilities are interpretable, so fixed defaults are reasonable. Calibrating thresholds to a target precision needs labels; the report's threshold sweep shows the trade-off.
 - Revisit if: the threshold sweep shows a much better operating point.
+
+## D-022: Logistic regression on agreement-level indicators, not raw similarities
+- Milestone: M8
+- Context: The first LR used raw similarities plus missing indicators with L2 = 1. On 300 labels it learned tiny coefficients and collapsed recall (pairwise F1 0.50 vs 0.96 for FS). Raw similarities are poor linear features: two unrelated emails still score ~0.65 Jaro-Winkler.
+- Options considered: (a) more labels; (b) weaker regularisation only; (c) one-hot FS agreement levels + missing indicators, L2 = 0.1.
+- Decision: (c). The LR is the discriminative counterpart of the FS model (same discretisation), trained with Newton/IRLS in numpy.
+- Why (including trade-offs accepted): Medium demo, 300 simulated labels: F1 0.967 (vs FS 0.961). Same explainability as FS (one weight per agreement level). Trade-off: thresholds on the levels are hand-set rather than learned.
+- Revisit if: labels are plentiful (then gradient-boosted trees on raw similarities would likely win).
+
+## D-023: Adjudicator gets name-frequency context
+- Milestone: M8
+- Context: The uncertain band is dominated by pairs where only the name agrees exactly (ERP records have no phone or address), and about 62% of them are true matches. Whether "exact name, nothing else" means "same person" depends on how common the name is.
+- Decision: The adjudicator receives `name_count`, the number of records sharing the exact normalised name. The Fake adjudicator says "same" for an exact, rare (≤ 3) name with no conflicting identifiers; the Claude prompt states the count too.
+- Why (including trade-offs accepted): This is term-frequency evidence any human steward would use. Trade-off: computed per run over the whole entity, so it costs one pass over the prepared records. A cleaner long-term fix is term-frequency-adjusted m/u in Fellegi–Sunter itself (roadmap).
+- Revisit if: FS gains TF adjustments.
+
+## D-024: Ablation labels are simulated reviewer answers
+- Milestone: M8
+- Context: Ablating "+ supervised LR" needs labels, and nobody reviews overnight.
+- Decision: 150 most-uncertain FS pairs (what active learning would show first) + 150 random candidate pairs, answered from the ground truth. As in the real review flow, they also become must/cannot-link constraints.
+- Why (including trade-offs accepted): Mirrors how a human session would go. Trade-off: perfect answers (real reviewers make mistakes), so the LR gain is an upper bound. Stated in the report.
+- Revisit if: we collect real review sessions.

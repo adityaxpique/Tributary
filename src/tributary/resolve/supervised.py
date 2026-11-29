@@ -1,7 +1,10 @@
 """Supervised scorer: L2-regularised logistic regression in plain numpy (no sklearn).
 
-Features per compared field: the similarity (0 when missing) and a missing indicator,
-so the model can learn that "no phone on one side" is neutral rather than a mismatch.
+Features per compared field: one-hot indicators of the Fellegi–Sunter agreement level
+(level 0 = disagreement is the baseline) plus a missing indicator, so the model can learn
+that "no phone on one side" is neutral rather than a mismatch. Raw similarities make poor
+linear features (two unrelated emails still score ~0.65 Jaro-Winkler); agreement levels
+make the LR the discriminative counterpart of the Fellegi–Sunter model.
 Trained with Newton's method (IRLS), which converges in a handful of iterations on
 problems this size.
 """
@@ -12,22 +15,36 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from tributary.resolve.compare import LEVEL_THRESHOLDS, to_level
 
-def design_matrix(rows: list[dict[str, float | None]], fields: list[str]) -> np.ndarray:
-    X = np.zeros((len(rows), 2 * len(fields)))
+
+def feature_names(comparators: dict[str, str]) -> list[str]:
+    names = []
+    for f, c in comparators.items():
+        names += [
+            f"{f}:level{lvl}" for lvl in range(1, len(LEVEL_THRESHOLDS.get(c, [0.95, 0.8])) + 1)
+        ]
+        names.append(f"{f}:missing")
+    return names
+
+
+def design_matrix(rows: list[dict[str, float | None]], comparators: dict[str, str]) -> np.ndarray:
+    names = feature_names(comparators)
+    col = {n: i for i, n in enumerate(names)}
+    X = np.zeros((len(rows), len(names)))
     for r, row in enumerate(rows):
-        for k, f in enumerate(fields):
-            v = row.get(f)
-            if v is None:
-                X[r, 2 * k + 1] = 1.0
-            else:
-                X[r, 2 * k] = float(v)
+        for f, c in comparators.items():
+            lvl = to_level(c, row.get(f))
+            if lvl < 0:
+                X[r, col[f"{f}:missing"]] = 1.0
+            elif lvl > 0:
+                X[r, col[f"{f}:level{lvl}"]] = 1.0
     return X
 
 
 @dataclass
 class LogisticRegression:
-    l2: float = 1.0
+    l2: float = 0.1
     max_iter: int = 50
     tol: float = 1e-8
     coef_: np.ndarray = field(default_factory=lambda: np.zeros(0))
@@ -61,11 +78,8 @@ class LogisticRegression:
             return np.zeros(0)
         return self._sigmoid(X @ self.coef_ + self.intercept_)
 
-    def weights_by_field(self, fields: list[str]) -> dict[str, dict[str, float]]:
+    def weights_by_feature(self, comparators: dict[str, str]) -> dict[str, float]:
         return {
-            f: {
-                "similarity": round(float(self.coef_[2 * k]), 3),
-                "missing": round(float(self.coef_[2 * k + 1]), 3),
-            }
-            for k, f in enumerate(fields)
+            n: round(float(w), 3)
+            for n, w in zip(feature_names(comparators), self.coef_, strict=True)
         }

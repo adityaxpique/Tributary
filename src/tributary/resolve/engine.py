@@ -152,10 +152,15 @@ class Resolver:
             and len({y for *_, y in labels}) == 2
         ):
             lab_feats = self._feature_rows(prepared, [(i, j) for i, j, _ in labels], right)
-            X = design_matrix(lab_feats, self.fields)
+            X = design_matrix(lab_feats, self.s.comparators)
             y = np.array([1.0 if lab else 0.0 for *_, lab in labels])
             lr = LogisticRegression().fit(X, y)
-            return (lambda rows: lr.predict_proba(design_matrix(rows, self.fields))), fs, lr, "lr"
+            return (
+                (lambda rows: lr.predict_proba(design_matrix(rows, self.s.comparators))),
+                fs,
+                lr,
+                "lr",
+            )
         return (lambda rows: fs.predict_proba(self._levels(rows))), fs, None, "fs"
 
     def _n_levels(self, f: str) -> int:
@@ -220,6 +225,8 @@ class Resolver:
         # LLM / Fake adjudication of the uncertain band, most uncertain first
         llm_calls = 0
         if adjudicator is not None:
+            if hasattr(adjudicator, "fit_context"):
+                adjudicator.fit_context(prepared, s.comparators)
             uncertain = sorted(
                 (k for k, d in decisions.items() if d.band == "uncertain"),
                 key=lambda k: abs(final[k] - 0.5),
