@@ -1,0 +1,15 @@
+out/
+.tributary/
+data/
+.env
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+/profiles.json
+/mapping.yaml
+/report.html
